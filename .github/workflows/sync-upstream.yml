@@ -19,7 +19,7 @@ jobs:
     steps:
       - name: Sync all upstream branches
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           UPSTREAM: flitai-io/gpuworks
           FORK: ${{ github.repository }}
         run: |
