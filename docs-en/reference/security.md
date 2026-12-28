@@ -92,7 +92,7 @@ Private files retain their own 0600 permissions.
   - Tokens are not stored in the database or displayed in the UI. Inference engine ports remain published only on `127.0.0.1`.
   - Regenerating the node token rotates the TLS keys and all instance tokens together.
 - The gateway's Playground entry point returns 404 for paths outside the API contract. Public `/v1` does not perform this check and lets the engine handle them; see [OpenAI-Compatible Gateway](openai-gateway.md#支持的操作). Sleeping or unavailable instances return 503. Logs redact external commands and credentials.
-- The web terminal is subject to `webterm_max_mode` in `server.yaml` (`off` / `container` / `host`, default `host`), a kill switch, concurrency limits, idle timeouts, and audit policies. Turning off the kill switch or invoking the admin disconnect endpoints immediately terminates active sessions (`TERMINAL_DISABLED_BY_POLICY` / `TERMINAL_DISCONNECTED_BY_ADMIN`).
+- The web terminal is subject to `webterm_max_mode` in `server.yaml` (`off` / `container` / `host`, default `host`), per-node agent sovereignty (`--enable-web-terminal-host` / `--enable-web-terminal-container` and the `gpuworks-agent web-terminal` hot-control CLI over the `0600` `<state>/agent.sock`, both enabled by default), a kill switch, concurrency limits, idle timeouts, and audit policies. Turning off the kill switch, disabling on the node or expiring a temporary allow window, or invoking the admin disconnect endpoints immediately terminates matching active sessions (`TERMINAL_DISABLED_BY_POLICY` / `TERMINAL_NODE_WINDOW_EXPIRED` / `WEBTERM_DISABLED_ON_NODE` / `TERMINAL_DISCONNECTED_BY_ADMIN`).
 
 For security model tradeoffs (reliance on reverse proxy TLS, token visibility in target processes, and trust boundaries), see [Security Model](../explanation/security-model.md). Production deployments should also back up the database and master key, and rotate the admin password/API key.
 
@@ -112,4 +112,4 @@ For security model tradeoffs (reliance on reverse proxy TLS, token visibility in
 
 <!-- translation-source-sha256: fd0c5424e439da2be0e3d92acedded1073cc6c0326c12004f973de495eab8d24 ## Directory Permissions for udocker/runveil -->
 
-<!-- translation-source-sha256: fad42d971feb914264e1d96444c922a147636502f896d7d8bf097b25db0ac857 ## Network Connections and Terminal Access -->
+<!-- translation-source-sha256: ac5368510078d05ef7f77b081cd38c6e5243a44179c620a49ec26a6546d29b45 ## Network Connections and Terminal Access -->
