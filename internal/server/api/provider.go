@@ -14,6 +14,7 @@ import (
 	"gpuworks.ai/gpuworks/internal/server/imagecatalog/community"
 	"gpuworks.ai/gpuworks/internal/server/provider"
 	"gpuworks.ai/gpuworks/internal/server/store"
+	"gpuworks.ai/gpuworks/internal/server/webterm"
 )
 
 // providerKindsDTO lists the kinds an account can be added for, and the
@@ -530,6 +531,7 @@ func (a *apiHandlers) putSetting(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	var terminalDisabled bool
 	if key == store.SettingTerminalPolicy.String() {
 		// These values govern a feature that hands out a root shell on
 		// every GPU node; the route's settings.manage, an administrator's
@@ -544,6 +546,7 @@ func (a *apiHandlers) putSetting(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadRequest, err)
 			return
 		}
+		terminalDisabled = !cfg.Enabled
 		body, err = json.Marshal(cfg)
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, err)
@@ -575,6 +578,9 @@ func (a *apiHandlers) putSetting(w http.ResponseWriter, r *http.Request) {
 	}
 	if key == "orphan_cleanup" {
 		a.requestSyncAllNodes()
+	}
+	if terminalDisabled && a.d.Terminal.Sessions != nil {
+		a.d.Terminal.Sessions.DisconnectAll(webterm.ReasonPolicyClosed)
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "saved"})
 }
