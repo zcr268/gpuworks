@@ -25,6 +25,7 @@ import { Suspense, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import SessionBoundary from "./components/SessionBoundary";
 import ClusterUpgradeBoundary from "./components/ClusterUpgradeScreen";
+import StepUpDialog from "./components/StepUpDialog";
 import UserMenu from "./components/UserMenu";
 import { StorageDetailRedirect } from "./pages/storage/storageLinks";
 import { NetworkDetailRedirect } from "./pages/networks/networkLinks";
@@ -97,6 +98,7 @@ export default function App() {
   return (
     <ClusterUpgradeBoundary>
       <FeedbackHost />
+      <StepUpDialog />
       <SessionBoundary onLogout={signedOut}>
         {(logout) => <AppErrorBoundary>
           <Routes>

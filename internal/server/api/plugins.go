@@ -155,7 +155,7 @@ func (a *apiHandlers) pluginMetrics(w http.ResponseWriter, r *http.Request) {
 // (application/octet-stream), ?approve=<approval hash> and ?enable=true.
 func (a *apiHandlers) installPlugin(w http.ResponseWriter, r *http.Request) {
 	p, ok := a.pluginAdmin(w, r)
-	if !ok {
+	if !ok || !a.requireStepUp(w, r, "plugin_change") {
 		return
 	}
 	q := r.URL.Query()
