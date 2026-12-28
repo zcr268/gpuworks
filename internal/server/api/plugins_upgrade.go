@@ -16,7 +16,7 @@ import (
 // goes away.
 func (a *apiHandlers) upgradePlugin(w http.ResponseWriter, r *http.Request) {
 	p, ok := a.pluginAdmin(w, r)
-	if !ok {
+	if !ok || !a.requireStepUp(w, r, "plugin_change") {
 		return
 	}
 	id := chi.URLParam(r, "id")

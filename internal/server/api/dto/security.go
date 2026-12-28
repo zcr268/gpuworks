@@ -22,4 +22,7 @@ type SecuritySettings struct {
 	// ConsoleUpgrade is the read-only console upgrade policy from server.yaml
 	// ("signed_only", "off", or "all").
 	ConsoleUpgrade string `json:"console_upgrade"`
+	// StepUpMode is the platform step-up authentication policy for high-risk
+	// operations ("off", "password", "totp", or "password_and_totp").
+	StepUpMode string `json:"step_up_mode"`
 }

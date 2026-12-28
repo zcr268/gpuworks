@@ -39,4 +39,15 @@ const (
 	// whose RELEASE.sig fails Ed25519 verification or does not match the
 	// extracted executables, platform, release id or edition. Params: reason.
 	ErrorConsoleUpgradeSignatureInvalid = "CONSOLE_UPGRADE_SIGNATURE_INVALID"
+	// ErrorStepUpRequired refuses a high-risk operation until the signed-in
+	// session completes fresh step-up verification via POST /api/v1/auth/step-up.
+	// Params: methods, action.
+	ErrorStepUpRequired = "STEP_UP_REQUIRED"
+	// ErrorStepUpMFANotEnrolled refuses a TOTP step-up action (or enabling a
+	// TOTP step-up policy) when the signed-in account has not enrolled TOTP.
+	// Params: action.
+	ErrorStepUpMFANotEnrolled = "STEP_UP_MFA_NOT_ENROLLED"
+	// ErrorStepUpModeInvalid refuses an unknown step_up_mode value in
+	// PATCH /api/v1/security/settings. Params: mode.
+	ErrorStepUpModeInvalid = "STEP_UP_MODE_INVALID"
 )
