@@ -57,6 +57,10 @@ func (s *Service) ContainerHostAccess(tenant store.TenantID, overrides deploy.Co
 			refused = append(refused, invalid(item.Refusal()))
 			continue
 		}
+		if !s.d.AllowContainerHostAccess {
+			refused = append(refused, invalid(item.RefusalLockedByServerConfig()))
+			continue
+		}
 		if policy == nil {
 			read, err := s.d.Store.ReadSecurityPolicy()
 			if err != nil {
@@ -71,6 +75,74 @@ func (s *Service) ContainerHostAccess(tenant store.TenantID, overrides deploy.Co
 		}
 	}
 	return refused, warnings, nil
+}
+
+// UntrustedTemplateHostAccess judges host-access items declared by a
+// non-builtin template (specSource != "upstream"). Built-in upstream templates
+// shipped with the binary or signed release channel are exempt (ADR 0129
+// decision 1), while admin-authored custom templates follow the same
+// allow_container_host_access ceiling so a compromised Web Admin cannot bypass
+// server.yaml by importing a privileged custom template.
+func (s *Service) UntrustedTemplateHostAccess(specSource string, dockerArgs []string, env map[string]string, stored *store.Deployment) ([]error, []messages.Warning, error) {
+	if specSource == "" || specSource == "upstream" {
+		return nil, nil, nil
+	}
+	items := append(deploy.DockerArgHostAccess(dockerArgs), deploy.EnvHostAccess(env)...)
+	if len(items) == 0 {
+		return nil, nil, nil
+	}
+	kept := map[string]bool{}
+	if stored != nil {
+		if tmpl, err := planning.DeploymentTemplate(stored); err == nil {
+			for _, item := range append(deploy.DockerArgHostAccess(tmpl.DockerArgs), deploy.EnvHostAccess(tmpl.Env)...) {
+				kept[item.Key()] = true
+			}
+		}
+	}
+	var (
+		refused  []error
+		warnings []messages.Warning
+		policy   *store.SecurityPolicy
+	)
+	for _, item := range items {
+		if kept[item.Key()] {
+			warnings = append(warnings, item.Warning())
+			continue
+		}
+		if item.Owned {
+			refused = append(refused, invalid(item.Refusal()))
+			continue
+		}
+		if !s.d.AllowContainerHostAccess {
+			refused = append(refused, invalid(item.RefusalLockedByServerConfig()))
+			continue
+		}
+		if policy == nil {
+			read, err := s.d.Store.ReadSecurityPolicy()
+			if err != nil {
+				return nil, nil, internal(err)
+			}
+			policy = &read
+		}
+		if policy.ContainerHostAccess {
+			warnings = append(warnings, item.Warning())
+		} else {
+			refused = append(refused, invalid(item.Refusal()))
+		}
+	}
+	return refused, warnings, nil
+}
+
+// CheckUntrustedTemplateHostAccess is UntrustedTemplateHostAccess for writes.
+func (s *Service) CheckUntrustedTemplateHostAccess(specSource string, dockerArgs []string, env map[string]string, stored *store.Deployment) error {
+	refused, _, err := s.UntrustedTemplateHostAccess(specSource, dockerArgs, env, stored)
+	if err != nil {
+		return err
+	}
+	if len(refused) > 0 {
+		return refused[0]
+	}
+	return nil
 }
 
 // DockerArgErrorFor is a refusal of a deployment's own docker args as an

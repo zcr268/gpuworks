@@ -1,6 +1,6 @@
 # ADR 0129: 部署自己写的容器参数默认不能取得宿主访问，平台管理员可以在安全设置里放行
 
-日期：2026-12-07 · 状态：已接受（GWKS-578；产品负责人 2026-12-07 决定：默认拒绝，平台管理员可以放行，并合入），已实施；2026-12-08 修订（GWKS-846；产品负责人决定：请求 CDI 设备的注解按决策 2 拒绝、其他注解只警告，部署环境变量按决策 8 分档）；2026-12-15 修订（GWKS-965：昇腾平台自管的两个键不再写空值）；2026-12-23 修订（产品负责人决定：默认租户之外的部署不能使用宿主路径，开关不放行，见决策 9；同日另决定：docker 参数按启动时实际执行的参数判断，`--use-api-socket` 加入决策 2 的集合）；2026-12-24 修订（负责人决定：默认租户也拒绝既不是选项、也不是选项的值的 docker 参数；同日另决定：写在一层最后、缺了值的取值选项也拒绝，见决策 2 与决策 6）
+日期：2026-12-07 · 状态：已接受（GWKS-578；产品负责人 2026-12-07 决定：默认拒绝，平台管理员可以放行，并合入），已实施；2026-12-08 修订（GWKS-846；产品负责人决定：请求 CDI 设备的注解按决策 2 拒绝、其他注解只警告，部署环境变量按决策 8 分档）；2026-12-15 修订（GWKS-965：昇腾平台自管的两个键不再写空值）；2026-12-23 修订（产品负责人决定：默认租户之外的部署不能使用宿主路径，开关不放行，见决策 9；同日另决定：docker 参数按启动时实际执行的参数判断，`--use-api-socket` 加入决策 2 的集合）；2026-12-24 修订（负责人决定：默认租户也拒绝既不是选项、也不是选项的值的 docker 参数；同日另决定：写在一层最后、缺了值的取值选项也拒绝，见决策 2 与决策 6）；2026-12-28 修订（安全边界加固：`server.yaml` 新增机器级硬天花板 `allow_container_host_access`，默认 `false`，覆盖控制台 `container_host_access` 开关以及用户自定义/手工上传未签名模板，内置 `upstream` 模板与存量部署不受影响）
 
 ## 背景
 
@@ -17,7 +17,7 @@
 
 1. **只判断部署自己写的那一层，按作者判断，不按选项判断。**
    - 判断的是请求里部署自己的 `container_overrides.docker_args` 和 `container_overrides.extra_mounts[].host_path`。这两处的作者是有 `deployments.create` / `deployments.update` 的人，成员就可以。
-   - 不判断模板层的 `docker_args`。模板只能由平台管理员导入、克隆、删除（`templates.manage`），内置模板随发布评审。内置模板确实需要其中几项：DeepSeek V4.1 Flash 的档位用 `--security-opt seccomp=unconfined`（引擎用 io_uring 读 Engram 分片，docker 默认的 seccomp 拒绝 `io_uring_setup`），另一个档位用 `--ipc=host`。
+   - 不判断内置可信模板（`upstream`）层的 `docker_args`。内置模板随发布评审，确实需要其中几项：DeepSeek V4.1 Flash 的档位用 `--security-opt seccomp=unconfined`（引擎用 io_uring 读 Engram 分片，docker 默认的 seccomp 拒绝 `io_uring_setup`），另一个档位用 `--ipc=host`。（2026-12-28 修订：当 `server.yaml` 的机器级天花板 `allow_container_host_access` 为 `false`（默认）时，用户自定义模板 `user` 与手工上传的未签名官方目录同样受此限制，防止管理员凭据泄露后通过自定义模板绕过特权容器拦截；需放行时由服务器运维在 `server.yaml` 中将 `allow_container_host_access` 设为 `true` 并重启 server。）
    - 不判断平台自己加的参数：计算网络的 RDMA 选项（`--cap-add IPC_LOCK`、RDMA 设备）、Engram 共享内存的 `IPC_LOCK`、`memlock_unlimited`，以及厂商驱动以带类型的 `runtime.DeviceGrant` 授予的加速卡（[接入一个新的加速卡厂商](../dev/add-accelerator-vendor.md)）。它们来自平台的带类型字段，不是谁在字符串里写的。
    - 模板层写了下面任何一项、或者设置已经放行时，评估照样对每一项给出警告（决策 5），只是不拒绝。
    - 因此在默认设置（开关关闭）下，内置的 DeepSeek V4.1 Flash 档位仍能部署，评估只给警告；部署自己写同样的参数则被拒绝。实现用一条测试同时钉住这两点，参数取自内置模板实际发布的 `docker_args`。
